@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>20-Minute Timer Activity</title>
+  <style>
+    body { font-family: Arial, sans-serif; text-align: center; margin: 40px; }
+    #timer { font-size: 2em; margin: 20px; }
+    input[type="text"] { padding: 8px; width: 300px; }
+    button { padding: 8px 16px; margin: 10px; }
+    #answer:disabled { background: #eee; }
+  </style>
+</head>
+<body>
+  <h1>Timed Activity</h1>
+
+  <div id="timer">20:00</div>
+  <button id="startBtn">Start</button>
+
+  <form id="submissionForm" style="display:none;">
+    <input type="text" id="answer" placeholder="Type your answer..." required>
+    <button type="submit">Submit</button>
+  </form>
+
+  <p id="status"></p>
+
+  <script>
+    let startTime, interval;
+    const timerEl = document.getElementById("timer");
+    const startBtn = document.getElementById("startBtn");
+    const form = document.getElementById("submissionForm");
+    const answerBox = document.getElementById("answer");
+    const status = document.getElementById("status");
+
+    const SCRIPT_URL = "YOUR_WEB_APP_URL_HERE"; // replace this
+
+    startBtn.addEventListener("click", () => {
+      startTime = Date.now();
+      let remaining = 20 * 60; // 20 minutes in seconds
+
+      interval = setInterval(() => {
+        remaining--;
+        const mins = Math.floor(remaining / 60);
+        const secs = remaining % 60;
+        timerEl.textContent = `${mins}:${secs.toString().padStart(2,"0")}`;
+
+        if (remaining <= 0) {
+          clearInterval(interval);
+          timerEl.textContent = "⏰ Time's up!";
+          answerBox.disabled = true; // stop typing
+        }
+      }, 1000);
+
+      startBtn.style.display = "none";
+      form.style.display = "block";
+    });
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearInterval(interval);
+
+      const elapsedSeconds = Math.floor((Date.now() - startTime) / 1000);
+      const answer = answerBox.value;
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({ 
+            elapsedTime: elapsedSeconds, 
+            answer: answer 
+          }),
+          headers: { "Content-Type": "application/json" }
+        });
+        const data = await res.json();
+        status.textContent = "✅ Response submitted!";
+        form.reset();
+        answerBox.disabled = true;
+      } catch (err) {
+        status.textContent = "❌ Error submitting response.";
+      }
+    });
+  </script>
+</body>
+</html>
